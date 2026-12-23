@@ -30,16 +30,17 @@ jobs:
           PARTE: ${{ matrix.i }}
         run: |
           T=$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP"); mkdir -p "$T/w" "$T/salida"
+          F=; tar --version | grep -q GNU && F=--force-local
           {
             cd "$GITHUB_WORKSPACE" &&
             gh release download "$N" -R "$GITHUB_REPOSITORY" -p p.enc -D "$T" &&
-            node cifra.cjs d "$T/p.enc" "$T/p.tar" && tar --force-local -xf "$T/p.tar" -C "$T/w" && rm -f "$T/p.enc" "$T/p.tar" &&
+            node cifra.cjs d "$T/p.enc" "$T/p.tar" && tar $F -xf "$T/p.tar" -C "$T/w" && rm -f "$T/p.enc" "$T/p.tar" &&
             cd "$T/w" &&
             env -u CLAVE -u GH_TOKEN SALIDA="$T/salida" PARTES="$(node -p 'JSON.parse(process.env.P).length')" timeout 3600 bash .probador-orden.sh
             echo $? > "$T/salida/codigo.txt"
           } > "$T/salida/salida.log" 2>&1
           cd "$GITHUB_WORKSPACE"
-          tar --force-local -cf "$T/r.tar" -C "$T/salida" . > /dev/null 2>&1
+          tar $F -cf "$T/r.tar" -C "$T/salida" . > /dev/null 2>&1
           node cifra.cjs c "$T/r.tar" "$T/r.enc" > /dev/null 2>&1
           exit 0
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
